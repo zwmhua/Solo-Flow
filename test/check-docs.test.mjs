@@ -194,6 +194,39 @@ test('reject an escaping link target in instructions', t => {
 });
 
 const comment = '<!-- Solo-Flow 文档版本：v3.1 -->';
+
+for (const [source, declaration] of [
+  ['templates/.github/ISSUE_TEMPLATE/task.md', comment],
+  ['instructions/role.md', '> Solo-Flow 文档版本：**v3.1**'],
+]) {
+  test(`report first-line conflicts with or without a UTF-8 BOM in ${source}`, t => {
+    const { put, run } = fixture(t);
+    for (const prefix of ['', '\uFEFF']) {
+      put(source, prefix + declaration);
+      fails(run(), source + ':1:', 'v3.1', 'expected v4.0');
+    }
+  });
+}
+
+test('accept matching first-line versions with a UTF-8 BOM', t => {
+  const { put, run } = fixture(t);
+  put('WORKFLOW.md', '\uFEFF' + version);
+  put('templates/.github/pull_request_template.md', '\uFEFF<!-- Solo-Flow 文档版本：v4.0 -->');
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('ignore fenced examples after a UTF-8 BOM and preserve subsequent line numbers', t => {
+  const { put, run } = fixture(t);
+  const source = 'docs/example.md';
+  const example = ['\uFEFF~~~md', comment, '[example](missing.md)', '~~~'].join('\n');
+  put(source, example);
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  put(source, example + '\n[broken](gone.md)');
+  fails(run(), source + ':5:', 'gone.md');
+});
+
 for (const [source, declaration] of [
   ['README.md', '> Solo-Flow 文档版本：**v3.1**'],
   ['templates/.github/ISSUE_TEMPLATE/task.md', comment],

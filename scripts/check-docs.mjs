@@ -89,7 +89,7 @@ function scanDocument(source) {
   try {
     const file = safeReal(path.join(root, source));
     if (!fs.statSync(file).isFile()) throw new Error('not a file');
-    content = fs.readFileSync(file, 'utf8');
+    content = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
     if (required.includes(source) && !content.trim()) throw new Error('required document is empty');
   } catch (error) { report(source, 0, source, error.message); return; }
 
