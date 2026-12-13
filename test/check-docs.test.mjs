@@ -178,13 +178,16 @@ for (const [target, reason] of [
   });
 }
 
-test('reject a linked source tree and escaping link target', t => {
-  const { root, put, run } = fixture(t);
+test('reject a linked source tree', t => {
+  const { root, run } = fixture(t);
   const alias = path.join(root, 'instructions');
   rmSync(alias, { recursive: true });
   symlinkSync(path.join(root, 'docs'), alias, 'junction');
   fails(run(), 'instructions', 'symlink directory');
-  rmSync(alias);
+});
+
+test('reject an escaping link target in instructions', t => {
+  const { root, put, run } = fixture(t);
   put('instructions/role.md', '[outside](../outside)');
   symlinkSync(tmpdir(), path.join(root, 'outside'), 'junction');
   fails(run(), 'instructions/role.md', '../outside', 'symlink escapes repository');
